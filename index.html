@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Game & App Hub</title>
+    <style>
+        :root {
+            --bg-color: #0f0f1a;
+            --card-bg: #1a1a2e;
+            --accent: #7289da;
+            --text: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header & Input Panel */
+        header {
+            background-color: var(--card-bg);
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #252542;
+            color: #fff;
+            font-size: 16px; /* Prevents iOS auto-zoom */
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--accent);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* Horizontal App/Game Selector */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .nav-tabs::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 10px;
+        }
+
+        .tab-btn {
+            background: #252542;
+            padding: 8px 16px;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        .tab-btn.active {
+            background-color: #00fff0;
+            color: #000;
+        }
+
+        /* Fullscreen Game Frame Container */
+        .frame-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #666;
+            width: 80%;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="input-group">
+            <input type="text" id="appTitle" placeholder="Game Title (e.g., Minecraft)">
+            <input type="url" id="appUrl" placeholder="Paste Render/App URL here">
+            <button onclick="addApp()">Add</button>
+        </div>
+        <div class="nav-tabs" id="tabsContainer">
+            </div>
+    </header>
+
+    <div class="frame-container">
+        <div id="placeholder" class="placeholder-text">
+            <h3>No Game Loaded</h3>
+            <p>Add a URL above or select a saved game to play instantly without leaving the page.</p>
+        </div>
+        <iframe id="gameRenderFrame" src="" style="display: none;" allow="autoplay; gamepad; fullscreen"></iframe>
+    </div>
+
+    <script>
+        // Load existing links from localStorage on start
+        let savedApps = JSON.parse(localStorage.getItem('hubApps')) || [];
+
+        function renderTabs() {
+            const container = document.getElementById('tabsContainer');
+            container.innerHTML = '';
+            
+            savedApps.forEach((app, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-btn';
+                btn.innerText = app.title;
+                btn.onclick = () => launchApp(app.url, btn);
+                
+                // Long press/Hold to delete on mobile
+                let timer;
+                btn.addEventListener('touchstart', () => {
+                    timer = setTimeout(() => {
+                        if(confirm(`Delete ${app.title}?`)) {
+                            savedApps.splice(index, 1);
+                            localStorage.setItem('hubApps', JSON.stringify(savedApps));
+                            renderTabs();
+                        }
+                    }, 800);
+                });
+                btn.addEventListener('touchend', () => clearTimeout(timer));
+
+                container.appendChild(btn);
+            });
+        }
+
+        function addApp() {
+            const titleInput = document.getElementById('appTitle');
+            const urlInput = document.getElementById('appUrl');
+            
+            let title = titleInput.value.trim();
+            let url = urlInput.value.trim();
+
+            if (!title || !url) {
+                alert('Please fill in both fields!');
+                return;
+            }
+
+            // Ensure URL has protocol
+            if (!/^https?:\/\//i.test(url)) {
+                url = 'https://' + url;
+            }
+
+            savedApps.push({ title, url });
+            localStorage.setItem('hubApps', JSON.stringify(savedApps));
+            
+            titleInput.value = '';
+            urlInput.value = '';
+            
+            renderTabs();
+        }
+
+        function launchApp(url, element) {
+            const frame = document.getElementById('gameRenderFrame');
+            const placeholder = document.getElementById('placeholder');
+            
+            // Remove active classes
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if(element) element.classList.add('active');
+
+            placeholder.style.display = 'none';
+            frame.style.display = 'block';
+            frame.src = url;
+        }
+
+        // Initial setup load
+        renderTabs();
+    </script>
+</body>
+</html>
+
